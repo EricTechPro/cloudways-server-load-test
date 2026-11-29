@@ -6,10 +6,36 @@
 # Each step takes about 4.5 minutes. Set HOLD=1m RAMP=30s for a quick check.
 set -u
 cd "$(dirname "$0")/.."
-ulimit -n 20000 2>/dev/null || true
+
+if [ $# -eq 0 ]; then
+  echo "Give the user counts to test, for example: bash scripts/step-up.sh 100 500 1000"
+  exit 1
+fi
+
+# Each fake user needs its own login token from `npm run tokens`.
+if [ ! -f k6/tokens.json ]; then
+  echo "No login tokens yet. Run: npm run tokens"
+  exit 1
+fi
+TOKENS=$(node -e 'console.log(require("./k6/tokens.json").length)')
+for users in "$@"; do
+  if ! [[ "$users" =~ ^[0-9]+$ ]] || [ "$users" -lt 1 ]; then
+    echo "\"$users\" is not a user count. Use whole numbers like 100 500 1000."
+    exit 1
+  fi
+  if [ "$users" -gt "$TOKENS" ]; then
+    echo "$users users needs $users tokens, but there are $TOKENS. Run: TOKENS=$users npm run tokens"
+    exit 1
+  fi
+done
+
+# Every fake user holds a network connection open, so allow plenty.
+ulimit -n 65536 2>/dev/null || ulimit -n 20000 2>/dev/null || true
 K6=./bin/k6; command -v k6 >/dev/null && [ ! -x "$K6" ] && K6=k6
 LABEL="${LABEL:-run}"
 mkdir -p "results/$LABEL"
+echo "Testing ${BASE_URL:-http://localhost:3000} with: $*"
+
 for users in "$@"; do
   out="results/$LABEL/users-$users.json"
   rm -f "$out"

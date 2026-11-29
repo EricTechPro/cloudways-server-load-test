@@ -1,13 +1,15 @@
-// Each virtual user acts like a person, using the same loop as the reference video:
-// load the feed, read, open a post, read, maybe like, maybe post, wait, go again.
+// Each fake user acts like a person scrolling a social app:
+// open the feed, read, open a random post, read, maybe like / post / AI / pay, rest, repeat.
 //
-// Pass rules, same as the video:
-//   95% of requests under 500 ms, 99% under 1 second, fewer than 1% fail.
-// The mock AI and mock payment are slow on purpose, so they sit outside those rules.
+// Pass rules (all three must hold):
+//   p95 under 500 ms, p99 under 1 second, fewer than 1% of requests fail.
+// The fake AI and fake payment are slow on purpose, so they sit outside those rules.
 //
-// Run: k6 run -e BASE_URL=http://localhost:3000 -e USERS=1000 k6/users.js
-//   MOCKS=0     leaves out the mock AI and mock payment, an exact copy of the video
+// Usually run through scripts/step-up.sh. Direct run:
+//   k6 run -e BASE_URL=http://localhost:3000 -e USERS=1000 k6/users.js
+//   MOCKS=0     leave out the fake AI and fake payment
 //   HOLD=3m     how long to hold the full number of users
+//   RAMP=1m     how long to add users
 import http from 'k6/http';
 import { check, sleep } from 'k6';
 import { SharedArray } from 'k6/data';
