@@ -53,13 +53,14 @@ Roughly, **1,000 users ≈ 100 requests per second**.
 
 ```bash
 export BASE_URL=https://your-app-url
-bash scripts/step-up.sh 100 500 1000 2000 4000 6000 8000
+bash scripts/step-up.sh 100 500 1000 2000 4000 6000 8000 10000
 ```
 
 - Want one step only? `bash scripts/step-up.sh 2000`
 - Want a 1-minute check first? `HOLD=30s RAMP=10s bash scripts/step-up.sh 1`
 
-Each step takes about 4.5 minutes. The script **stops at the first fail**.
+Each step takes about 4.5 minutes, so all 8 steps take up to about 36 minutes.
+The script **stops at the first fail**. 10,000 is the most users it supports (one login token each).
 
 ## How do I know it passed?
 

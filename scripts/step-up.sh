@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Steps up the users and stops at the first step that fails.
 #
-#   BASE_URL=https://your-app-url ./scripts/step-up.sh 100 500 1000 2000 4000 6000 8000
+#   BASE_URL=https://your-app-url ./scripts/step-up.sh 100 500 1000 2000 4000 6000 8000 10000
 #
 # Each step takes about 4.5 minutes. Set HOLD=1m RAMP=30s for a quick check.
 set -u
