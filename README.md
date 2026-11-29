@@ -51,16 +51,69 @@ Roughly, **1,000 users ≈ 100 requests per second**.
 
 ## How do I run it?
 
+You need [k6](https://grafana.com/docs/k6/latest/set-up/install-k6/) and Node 24 on your laptop. k6 always runs on your laptop, never on the server.
+
 ```bash
+# 1. Get the code and make 10,000 fake logins (one time)
+git clone https://github.com/EricTechPro/cloudways-server-load-test.git
+cd cloudways-server-load-test
+npm ci
+npm run tokens
+
+# 2. Point it at your server
+#    (Cloudways: open your app → Overview → Application Domain)
 export BASE_URL=https://your-app-url
-bash scripts/step-up.sh 100 500 1000 2000 4000 6000 8000 10000
+
+# 3. Quick check: 1 user for about 40 seconds. Should say "pass":true
+HOLD=30s RAMP=10s LABEL=smoke bash scripts/step-up.sh 1
+
+# 4. The real test: 100 users up to 10,000
+LABEL=uncached bash scripts/step-up.sh 100 500 1000 2000 4000 6000 8000 10000
 ```
 
-- Want one step only? `bash scripts/step-up.sh 2000`
-- Want a 1-minute check first? `HOLD=30s RAMP=10s bash scripts/step-up.sh 1`
+Want only some steps? List just those numbers, for example `bash scripts/step-up.sh 2000 3000`.
 
-Each step takes about 4.5 minutes, so all 8 steps take up to about 36 minutes.
-The script **stops at the first fail**. Each fake user gets its own login token. There are 10,000 by default; for more, run `TOKENS=12000 npm run tokens`.
+**How long:** each step takes about 4.5 minutes, plus a 1-minute rest between steps. All 8 steps take up to about 43 minutes.
+**Login tokens:** each fake user gets its own. There are 10,000 by default. For more, run `TOKENS=12000 npm run tokens`.
+
+### Or let an AI agent run it
+
+Paste this into Claude Code (or a similar coding agent) from the project folder:
+
+```text
+Run the load test in this repo against https://your-app-url.
+1. Run npm ci and npm run tokens if k6/tokens.json is missing.
+2. Check https://your-app-url/health shows "seeding":false.
+3. Run the 1-user smoke test from the README. Stop if it doesn't pass.
+4. Run the full test from the README with LABEL=uncached.
+5. Show me a table of every step from results/uncached/: users, requests/s,
+   p95, p99, errors, pass or fail. Tell me the last step that passed.
+```
+
+## What happens during a run?
+
+For every step you give it, the script does this automatically:
+
+```text
+for each step (100, 500, 1000, ...):
+    rest 1 minute               let the server settle after the last step
+                                (skipped before the first step)
+    check /health               is the server up and done loading?
+                                not ready after 5 minutes → stop
+
+    run k6 for this step        add users for 1 min, hold 3 min, finish 20 s
+                                k6 times every single request
+
+    grade the step              p95, p99 and errors against the 3 checks
+    save the result             results/<label>/users-<count>.json
+
+    passed?   → go to next step
+    failed?   → stop. The step before this one is your limit
+    0 requests sent → counts as a fail, so a broken connection can't pass
+```
+
+It does not restart the server between steps. It rests and checks `/health` instead.
+Change the rest with `REST=120` (seconds), or skip it with `REST=0`.
 
 ## How do I know it passed?
 
